@@ -206,6 +206,20 @@
           </div>
         </div>
 
+        <!-- 切工加價切換（僅正向報價顯示） -->
+        <div id="q-fwd-shear-wrap" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 dark:bg-iosSubDark border border-gray-200 dark:border-gray-700">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-gray-800 dark:text-gray-100">✂️ 加入剪床切工費</div>
+            <div id="q-shear-hint" class="text-[11px] text-gray-500 dark:text-gray-400">開啟後自動前往剪床分頁計算</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="q-shear-goto-btn" onclick="openShearFromQuote()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 dark:bg-blue-900/40 text-iosBlue dark:text-iosBlueDark active:scale-95 transition">調整剪床</button>
+            <button id="q-shear-toggle" type="button" role="switch" aria-checked="false" onclick="toggleQuoteShear()" class="relative inline-flex h-7 w-12 items-center rounded-full bg-gray-300 dark:bg-gray-600 transition-colors duration-200 focus:outline-none">
+              <span id="q-shear-knob" class="inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 translate-x-1"></span>
+            </button>
+          </div>
+        </div>
+
         <!-- 結果卡片 -->
         <div id="q-result-card" class="rounded-2xl p-4 bg-emerald-50/90 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-1.5">
           <div class="flex justify-between text-xs text-gray-600 dark:text-gray-300"><span id="q-res-top-label">BASE 基價</span><span id="q-res-top-val" class="font-bold">73</span></div>
@@ -213,6 +227,8 @@
           <div class="flex justify-between text-xs text-gray-600 dark:text-gray-300"><span>寬度加價</span><span id="q-res-width" class="font-bold">+0</span></div>
           <div class="flex justify-between text-xs text-gray-600 dark:text-gray-300"><span>表面加價</span><span id="q-res-surf" class="font-bold">+3</span></div>
           <div class="flex justify-between text-xs text-gray-600 dark:text-gray-300"><span>貼膜加價</span><span id="q-res-film" class="font-bold">+2</span></div>
+          <div id="q-res-shear-row" class="hidden flex justify-between text-xs text-iosBlue dark:text-iosBlueDark font-semibold"><span>✂️ 切工加價</span><span id="q-res-shear" class="font-bold">+0</span></div>
+          <div id="q-res-loss-row" class="hidden flex justify-between text-xs text-iosRed dark:text-iosRedDark font-semibold"><span>📉 損耗加價 (切清)</span><span id="q-res-loss" class="font-bold">+0</span></div>
           <div class="flex justify-between items-baseline pt-2.5 mt-2 border-t border-dashed border-emerald-300 dark:border-emerald-700">
             <span id="q-res-final-label" class="text-sm font-extrabold text-iosGreen dark:text-iosGreenDark">試算總報價</span>
             <span id="q-res-final-val" class="text-3xl font-black text-iosGreen dark:text-iosGreenDark">81</span>
@@ -395,6 +411,12 @@
          分頁 4：剪床切工（代切 / 切清）
          ========================================================= -->
     <section id="view-shear" class="tab-view space-y-3">
+      <!-- 從正向報價進入時的快速返回列 -->
+      <div id="s-return-quote-bar" class="hidden bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="text-xs font-bold text-iosBlue dark:text-iosBlueDark">🏷️ 已連動「正向報價」切工加價</div>
+        <button onclick="returnToQuoteFromShear()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-iosBlue dark:bg-iosBlueDark text-white shadow-sm active:scale-95 transition whitespace-nowrap">← 返回報價</button>
+      </div>
+
       <div class="bg-gray-200/80 dark:bg-iosSubDark p-1 rounded-xl grid grid-cols-2 gap-1">
         <button id="seg-s-dai" onclick="switchShearMode('dai')" class="py-2 rounded-lg text-sm font-bold bg-white dark:bg-iosCardDark text-gray-900 dark:text-white shadow-sm transition">✂️ 代切 (除領料重)</button>
         <button id="seg-s-qing" onclick="switchShearMode('qing')" class="py-2 rounded-lg text-sm font-bold text-gray-500 dark:text-gray-400 transition">🔪 切清 (除總成品重)</button>
@@ -417,6 +439,22 @@
           </div>
         </div>
 
+        <!-- 切清模式專用：剪床損耗連動區塊 -->
+        <div id="s-qing-loss-wrap" class="hidden p-3 rounded-xl bg-red-50/80 dark:bg-red-950/30 border border-red-200 dark:border-red-800/60 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-iosRed dark:text-iosRedDark">📉 切清剪床損耗（連動報價）</span>
+            <button onclick="openLossShearFromShear()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-iosCardDark text-iosRed dark:text-iosRedDark border border-red-200 dark:border-red-800 active:scale-95 transition">細調損耗 ➔</button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <label for="s-qing-in-kg" class="text-xs font-bold text-gray-600 dark:text-gray-300 whitespace-nowrap">領料重 (kg)：</label>
+            <input type="number" id="s-qing-in-kg" inputmode="decimal" value="144" oninput="onShearQingInKgInput(this.value)" class="w-28 px-2.5 py-1.5 rounded-xl bg-white dark:bg-iosSubDark border border-red-200 dark:border-red-800 font-extrabold text-center">
+          </div>
+          <div class="flex items-center justify-between text-xs pt-1 border-t border-dashed border-red-200 dark:border-red-800/70">
+            <span id="s-qing-loss-meta" class="text-gray-600 dark:text-gray-300">餘料 0.0 kg</span>
+            <span class="font-black text-base text-iosRed dark:text-iosRedDark">+<span id="s-qing-loss-val">0.00</span> <span class="text-[11px] font-bold">元/kg</span></span>
+          </div>
+        </div>
+
         <div class="flex gap-2">
           <button onclick="addShearCard()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-iosBlue dark:bg-iosBlueDark text-white shadow-sm active:scale-95 transition">+ 新增裁切項次</button>
           <button onclick="resetShearCards()" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-red-50 dark:bg-red-900/30 text-iosRed dark:text-iosRedDark active:scale-95 transition">🗑️ 清空</button>
@@ -430,6 +468,12 @@
          分頁 5：損耗計算（剪床 / 無HOOP / 有HOOP / 鋸膜日東膜）
          ========================================================= -->
     <section id="view-loss" class="tab-view space-y-3">
+      <!-- 切清連動正向報價時的快速返回列 -->
+      <div id="l-return-quote-bar" class="hidden bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="text-xs font-bold text-iosRed dark:text-iosRedDark">🏷️ 切清剪床損耗已連動「正向報價」</div>
+        <button onclick="returnToQuoteFromShear()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-iosBlue dark:bg-iosBlueDark text-white shadow-sm active:scale-95 transition whitespace-nowrap">← 返回報價</button>
+      </div>
+
       <div class="bg-gray-200/80 dark:bg-iosSubDark p-1 rounded-xl grid grid-cols-4 gap-1">
         <button id="seg-l-shear" onclick="switchLossMode('shear')" class="py-2 px-1 rounded-lg text-xs font-bold bg-white dark:bg-iosCardDark text-gray-900 dark:text-white shadow-sm transition">剪床</button>
         <button id="seg-l-nohoop" onclick="switchLossMode('nohoop')" class="py-2 px-1 rounded-lg text-xs font-bold text-gray-500 dark:text-gray-400 transition">無HOOP</button>
@@ -781,31 +825,185 @@
       </div>
     </section>
 
+    <!-- =========================================================
+         分頁 8：市場行情（不鏽鋼鋼價 / 國際鎳價 / 美金匯率 / 台股大盤）
+         ========================================================= -->
+    <section id="view-market" class="tab-view space-y-3">
+      <!-- 頂部狀態與手動更新列 -->
+      <div class="bg-iosCard dark:bg-iosCardDark rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-800 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold flex items-center gap-1.5">
+              <span>📈 市場即時行情</span>
+              <span id="mk-net-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-iosGreen dark:text-iosGreenDark">線上</span>
+            </h2>
+            <p id="mk-last-sync" class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 truncate">尚未同步，開啟網頁時將自動抓取</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="mk-ai-btn" onclick="fetchMissingViaGeminiSearch(['sts','nickel','usd','twii'], true)" class="touch-target px-2.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-900/40 text-iosGreen dark:text-iosGreenDark border border-emerald-200 dark:border-emerald-800 active:scale-95 transition">
+              🤖 AI補抓
+            </button>
+            <button id="mk-refresh-btn" onclick="fetchAllMarketData(true)" class="touch-target px-3 py-2 rounded-xl text-xs font-bold bg-iosBlue dark:bg-iosBlueDark text-white shadow-sm active:scale-95 transition">
+              🔄 立即更新
+            </button>
+          </div>
+        </div>
+        <div id="mk-global-hint" class="text-[11px] text-gray-400 dark:text-gray-500">
+          資料來源：台灣金屬網、財經M平方、台灣銀行、Yahoo 股市（無網路時自動顯示上次紀錄；若遇網站防爬蟲可點「🤖 AI補抓」）
+        </div>
+      </div>
+
+      <!-- 卡片 1：不鏽鋼鋼價（拆分 304 / 316 冷軋 / 316 熱軋 / 430） -->
+      <div class="bg-iosCard dark:bg-iosCardDark rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-gray-500 dark:text-gray-400">🏭 不鏽鋼各鋼材鋼價 (USD / 公噸)</span>
+          <span id="mk-sts-status" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-iosSubDark text-gray-500">待更新</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <!-- 304 冷軋亞洲價 -->
+          <div class="p-3 rounded-xl bg-gray-50 dark:bg-iosSubDark border border-gray-100 dark:border-gray-700/70 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-iosBlue dark:text-iosBlueDark truncate">304 冷軋 (亞洲)</span>
+              <a href="https://chart.metaltrade.tw/sts/ndomestic/2/" target="_blank" rel="noopener noreferrer" class="text-[10px] text-gray-400 hover:text-iosBlue shrink-0">↗</a>
+            </div>
+            <div id="mk-sts304-val" class="text-xl font-black text-gray-900 dark:text-white tracking-tight">--</div>
+            <div id="mk-sts304-sub" class="text-[10px] font-semibold text-gray-500 dark:text-gray-400 truncate">尚無紀錄</div>
+          </div>
+
+          <!-- 316 冷軋亞洲價 -->
+          <div class="p-3 rounded-xl bg-gray-50 dark:bg-iosSubDark border border-gray-100 dark:border-gray-700/70 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-iosBlue dark:text-iosBlueDark truncate">316 冷軋 (亞洲)</span>
+              <a href="https://chart.metaltrade.tw/sts/ndomestic/5/" target="_blank" rel="noopener noreferrer" class="text-[10px] text-gray-400 hover:text-iosBlue shrink-0">↗</a>
+            </div>
+            <div id="mk-sts316c-val" class="text-xl font-black text-gray-900 dark:text-white tracking-tight">--</div>
+            <div id="mk-sts316c-sub" class="text-[10px] font-semibold text-gray-500 dark:text-gray-400 truncate">尚無紀錄</div>
+          </div>
+
+          <!-- 316 熱軋中國價 -->
+          <div class="p-3 rounded-xl bg-gray-50 dark:bg-iosSubDark border border-gray-100 dark:border-gray-700/70 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-iosBlue dark:text-iosBlueDark truncate">316 熱軋 (中國)</span>
+              <a href="https://chart.metaltrade.tw/sts/ndomestic/1/" target="_blank" rel="noopener noreferrer" class="text-[10px] text-gray-400 hover:text-iosBlue shrink-0">↗</a>
+            </div>
+            <div id="mk-sts316h-val" class="text-xl font-black text-gray-900 dark:text-white tracking-tight">--</div>
+            <div id="mk-sts316h-sub" class="text-[10px] font-semibold text-gray-500 dark:text-gray-400 truncate">尚無紀錄</div>
+          </div>
+
+          <!-- 430 冷軋亞洲價 -->
+          <div class="p-3 rounded-xl bg-gray-50 dark:bg-iosSubDark border border-gray-100 dark:border-gray-700/70 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-iosBlue dark:text-iosBlueDark truncate">430 冷軋 (亞洲)</span>
+              <a href="https://chart.metaltrade.tw/sts/ndomestic/3/" target="_blank" rel="noopener noreferrer" class="text-[10px] text-gray-400 hover:text-iosBlue shrink-0">↗</a>
+            </div>
+            <div id="mk-sts430-val" class="text-xl font-black text-gray-900 dark:text-white tracking-tight">--</div>
+            <div id="mk-sts430-sub" class="text-[10px] font-semibold text-gray-500 dark:text-gray-400 truncate">尚無紀錄</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800 text-[11px]">
+          <span id="mk-sts-time" class="text-gray-400 truncate">尚無紀錄</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openMarketEditModal('sts304')" class="text-gray-500 dark:text-gray-400 font-bold hover:text-iosBlue">✏️ 微調304</button>
+            <a href="https://chart.metaltrade.tw/sts/ndomestic/1/1y/" target="_blank" rel="noopener noreferrer" class="text-iosBlue dark:text-iosBlueDark font-bold">來源 ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 其餘 3 大行情卡片 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 卡片 2：國際鎳價 -->
+        <div class="bg-iosCard dark:bg-iosCardDark rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-gray-500 dark:text-gray-400">🌐 國際鎳價 (LME)</span>
+            <span id="mk-nickel-status" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-iosSubDark text-gray-500">待更新</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <div id="mk-nickel-val" class="text-2xl font-black text-gray-900 dark:text-white tracking-tight">--</div>
+            <div id="mk-nickel-sub" class="text-xs font-bold text-gray-500 dark:text-gray-400">USD / 噸</div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800 text-[11px]">
+            <span id="mk-nickel-time" class="text-gray-400 truncate">尚無紀錄</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openMarketEditModal('nickel')" class="text-gray-500 dark:text-gray-400 font-bold hover:text-iosBlue">✏️ 微調</button>
+              <a href="https://www.macromicro.me/charts/908/commodity-nickel" target="_blank" rel="noopener noreferrer" class="text-iosBlue dark:text-iosBlueDark font-bold">來源 ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 卡片 3：台幣美金匯率 (台銀) -->
+        <div class="bg-iosCard dark:bg-iosCardDark rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-gray-500 dark:text-gray-400">💵 台幣 / 美金匯率 (台銀)</span>
+            <span id="mk-usd-status" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-iosSubDark text-gray-500">待更新</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <div id="mk-usd-val" class="text-2xl font-black text-iosBlue dark:text-iosBlueDark tracking-tight">--</div>
+            <div id="mk-usd-sub" class="text-xs font-bold text-gray-500 dark:text-gray-400">即期賣出</div>
+          </div>
+          <div id="mk-usd-detail" class="grid grid-cols-2 gap-1.5 text-[11px] bg-gray-50 dark:bg-iosSubDark rounded-xl p-2 text-gray-600 dark:text-gray-300">
+            <div>即期買/賣：<b id="mk-usd-spot">-- / --</b></div>
+            <div>現金買/賣：<b id="mk-usd-cash">-- / --</b></div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800 text-[11px]">
+            <span id="mk-usd-time" class="text-gray-400 truncate">尚無紀錄</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openMarketEditModal('usd')" class="text-gray-500 dark:text-gray-400 font-bold hover:text-iosBlue">✏️ 微調</button>
+              <a href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener noreferrer" class="text-iosBlue dark:text-iosBlueDark font-bold">來源 ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 卡片 4：台股大盤指數 -->
+        <div class="bg-iosCard dark:bg-iosCardDark rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-gray-500 dark:text-gray-400">📊 台股大盤指數 (^TWII)</span>
+            <span id="mk-twii-status" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-iosSubDark text-gray-500">待更新</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <div id="mk-twii-val" class="text-2xl font-black text-gray-900 dark:text-white tracking-tight">--</div>
+            <div id="mk-twii-change" class="text-xs font-extrabold text-gray-500">--</div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800 text-[11px]">
+            <span id="mk-twii-time" class="text-gray-400 truncate">尚無紀錄</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openMarketEditModal('twii')" class="text-gray-500 dark:text-gray-400 font-bold hover:text-iosBlue">✏️ 微調</button>
+              <a href="https://tw.stock.yahoo.com/quote/%5ETWII" target="_blank" rel="noopener noreferrer" class="text-iosBlue dark:text-iosBlueDark font-bold">來源 ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- 底部固定 iOS Tab Bar（7 大分頁） -->
+  <!-- 底部固定 iOS Tab Bar（8 大分頁） -->
   <nav class="fixed bottom-0 inset-x-0 z-40 bg-iosCard/90 dark:bg-iosCardDark/90 ios-glass border-t border-gray-200 dark:border-gray-800 pb-[env(safe-area-inset-bottom)]">
-    <div class="max-w-3xl mx-auto grid grid-cols-7 px-1 py-1.5">
+    <div class="max-w-3xl mx-auto grid grid-cols-8 px-0.5 py-1.5">
+      <button id="nav-market" onclick="switchTab('market')" class="flex flex-col items-center justify-center py-1 rounded-xl text-gray-400 font-semibold">
+        <span class="text-base leading-none">📈</span><span class="text-[10px] mt-1">行情</span>
+      </button>
       <button id="nav-quote" onclick="switchTab('quote')" class="flex flex-col items-center justify-center py-1 rounded-xl text-iosBlue dark:text-iosBlueDark font-bold">
-        <span class="text-lg leading-none">🏷️</span><span class="text-[10px] mt-1">報價</span>
+        <span class="text-base leading-none">🏷️</span><span class="text-[10px] mt-1">報價</span>
       </button>
       <button id="nav-margin" onclick="switchTab('margin')" class="flex flex-col items-center justify-center py-1 rounded-xl text-gray-400 font-semibold">
-        <span class="text-lg leading-none">💰</span><span class="text-[10px] mt-1">毛利</span>
+        <span class="text-base leading-none">💰</span><span class="text-[10px] mt-1">毛利</span>
       </button>
       <button id="nav-weight" onclick="switchTab('weight')" class="flex flex-col items-center justify-center py-1 rounded-xl text-gray-400 font-semibold">
-        <span class="text-lg leading-none">⚖️</span><span class="text-[10px] mt-1">重米</span>
+        <span class="text-base leading-none">⚖️</span><span class="text-[10px] mt-1">重米</span>
       </button>
       <button id="nav-shear" onclick="switchTab('shear')" class="flex flex-col items-center justify-center py-1 rounded-xl text-gray-400 font-semibold">
-        <span class="text-lg leading-none">✂️</span><span class="text-[10px] mt-1">剪床</span>
+        <span class="text-base leading-none">✂️</span><span class="text-[10px] mt-1">剪床</span>
       </button>
       <button id="nav-loss" onclick="switchTab('loss')" class="flex flex-col items-center justify-center py-1 rounded-xl text-gray-400 font-semibold">
-        <span class="text-lg leading-none">📉</span><span class="text-[10px] mt-1">損耗</span>
+        <span class="text-base leading-none">📉</span><span class="text-[10px] mt-1">損耗</span>
       </button>
       <button id="nav-pack" onclick="switchTab('pack')" class="flex flex-col items-center justify-center py-1 rounded-xl text-gray-400 font-semibold">
-        <span class="text-lg leading-none">📦</span><span class="text-[10px] mt-1">包裝</span>
+        <span class="text-base leading-none">📦</span><span class="text-[10px] mt-1">包裝</span>
       </button>
       <button id="nav-ref" onclick="switchTab('ref')" class="flex flex-col items-center justify-center py-1 rounded-xl text-gray-400 font-semibold">
-        <span class="text-lg leading-none">📋</span><span class="text-[10px] mt-1">查表</span>
+        <span class="text-base leading-none">📋</span><span class="text-[10px] mt-1">查表</span>
       </button>
     </div>
   </nav>
@@ -837,6 +1035,30 @@
       <div class="flex gap-2">
         <button onclick="confirmRestoreDefaults()" class="flex-1 touch-target py-2.5 rounded-xl text-sm font-bold bg-iosRed dark:bg-iosRedDark text-white active:scale-95 transition">確定還原</button>
         <button onclick="closeResetConfirmModal()" class="touch-target px-4 py-2.5 rounded-xl text-sm font-bold bg-gray-100 dark:bg-iosSubDark text-gray-600 dark:text-gray-300 active:scale-95 transition">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂 iOS 風格 Modal：手動微調行情數值（防爬蟲時備用） -->
+  <div id="modal-market-edit" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 ios-glass p-4">
+    <div class="w-full max-w-sm bg-iosCard dark:bg-iosCardDark rounded-2xl p-5 shadow-xl border border-gray-200 dark:border-gray-700 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-mk-title" class="text-base font-bold">✏️ 手動更新行情</h3>
+        <button onclick="closeMarketEditModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold px-2">✕</button>
+      </div>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">最新數值</label>
+          <input type="text" id="input-mk-val" inputmode="decimal" placeholder="例如：75,000 或 32.55" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-iosSubDark border border-gray-200 dark:border-gray-700 font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">補充說明 / 漲跌（選填）</label>
+          <input type="text" id="input-mk-sub" placeholder="例如：+120.5 (+0.52%)" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-iosSubDark border border-gray-200 dark:border-gray-700 font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue">
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="saveMarketManualEdit()" class="flex-1 touch-target py-2.5 rounded-xl text-sm font-bold bg-iosBlue dark:bg-iosBlueDark text-white active:scale-95 transition">儲存並快取</button>
+        <button onclick="closeMarketEditModal()" class="touch-target px-4 py-2.5 rounded-xl text-sm font-bold bg-gray-100 dark:bg-iosSubDark text-gray-600 dark:text-gray-300 active:scale-95 transition">取消</button>
       </div>
     </div>
   </div>
@@ -1029,7 +1251,7 @@ function toggleTheme() {
 }
 
 function switchTab(tabName) {
-  const tabs = ['quote', 'margin', 'weight', 'shear', 'loss', 'pack', 'ref'];
+  const tabs = ['quote', 'margin', 'weight', 'shear', 'loss', 'pack', 'ref', 'market'];
   tabs.forEach(t => {
     const view = document.getElementById(`view-${t}`);
     const nav = document.getElementById(`nav-${t}`);
@@ -1117,7 +1339,7 @@ function updateRefMetaUI() {
 }
 
 // =========================================================================
-// 3. 分頁 1：報價（正向報價 / 反推 BASE）
+// 3. 分頁 1：報價（正向報價 / 反推 BASE / 剪床切工與切清損耗連動）
 // =========================================================================
 let quoteState = {
   mode: 'fwd',
@@ -1125,8 +1347,12 @@ let quoteState = {
   thick: '1',
   width: 1220,
   surface: 'BA',
-  film: 'C4'
+  film: 'C4',
+  includeShear: false
 };
+
+let currentShearAvgFee = 0;
+let currentLossShearVal = 0;
 
 function initQuoteTab() {
   const grid = document.getElementById('q-thick-grid');
@@ -1134,6 +1360,7 @@ function initQuoteTab() {
     <button id="q-t-${t.replace('.','_')}" onclick="selectQuoteThick('${t}')" class="py-2 rounded-xl text-xs font-bold border transition">${t}</button>
   `).join('');
   refreshQuoteButtons();
+  updateQuoteShearToggleUI();
   calcQuote();
   renderQuoteAiAll();
 }
@@ -1155,6 +1382,66 @@ function refreshQuoteButtons() {
   ['C4', 'C6', '不貼'].forEach(f => setChipStyle(document.getElementById(`q-f-${f}`), quoteState.film === f));
 }
 
+function updateQuoteShearToggleUI() {
+  const on = quoteState.includeShear;
+  const toggleBtn = document.getElementById('q-shear-toggle');
+  const knob = document.getElementById('q-shear-knob');
+  const gotoBtn = document.getElementById('q-shear-goto-btn');
+  const hint = document.getElementById('q-shear-hint');
+  const sBar = document.getElementById('s-return-quote-bar');
+  const lBar = document.getElementById('l-return-quote-bar');
+
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-checked', on ? 'true' : 'false');
+    toggleBtn.className = on
+      ? 'relative inline-flex h-7 w-12 items-center rounded-full bg-iosBlue dark:bg-iosBlueDark transition-colors duration-200 focus:outline-none'
+      : 'relative inline-flex h-7 w-12 items-center rounded-full bg-gray-300 dark:bg-gray-600 transition-colors duration-200 focus:outline-none';
+  }
+  if (knob) {
+    knob.className = on
+      ? 'inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 translate-x-6'
+      : 'inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 translate-x-1';
+  }
+  if (gotoBtn) gotoBtn.classList.toggle('hidden', !on);
+  if (hint) {
+    if (!on) {
+      hint.textContent = '開啟後自動前往剪床分頁計算';
+    } else if (shearMode === 'qing') {
+      hint.textContent = `已開啟（切清）：切工 +${currentShearAvgFee.toFixed(2)}、損耗 +${Math.max(0, currentLossShearVal).toFixed(2)}`;
+    } else {
+      hint.textContent = `已開啟（代切）：均攤切工 +${currentShearAvgFee.toFixed(2)} 元/kg`;
+    }
+  }
+  if (sBar) sBar.classList.toggle('hidden', !on);
+  if (lBar) lBar.classList.toggle('hidden', !(on && shearMode === 'qing'));
+}
+
+function toggleQuoteShear() {
+  quoteState.includeShear = !quoteState.includeShear;
+  updateQuoteShearToggleUI();
+  calcQuote();
+  if (quoteState.includeShear) {
+    openShearFromQuote();
+  }
+}
+
+function openShearFromQuote() {
+  updateQuoteShearToggleUI();
+  switchTab('shear');
+}
+
+function returnToQuoteFromShear() {
+  switchTab('quote');
+  switchQuoteMode('fwd');
+  calcQuote();
+}
+
+function openLossShearFromShear() {
+  updateQuoteShearToggleUI();
+  switchTab('loss');
+  switchLossMode('shear');
+}
+
 function switchQuoteMode(mode) {
   quoteState.mode = mode;
   setSegActive(['seg-q-fwd', 'seg-q-rev', 'seg-q-ai'], `seg-q-${mode}`);
@@ -1165,6 +1452,8 @@ function switchQuoteMode(mode) {
   if (!isAi) {
     document.getElementById('q-fwd-base-wrap').classList.toggle('hidden', !isFwd);
     document.getElementById('q-rev-price-wrap').classList.toggle('hidden', isFwd);
+    const shearWrap = document.getElementById('q-fwd-shear-wrap');
+    if (shearWrap) shearWrap.classList.toggle('hidden', !isFwd);
     document.getElementById('q-panel-title').textContent = isFwd ? '📈 鋼捲規格正向報價' : '🔄 依成交價反推 BASE';
     calcQuote();
   }
@@ -1225,10 +1514,12 @@ function resetQuoteTab() {
   quoteState.width = 1550;
   quoteState.surface = '砂面';
   quoteState.film = 'C4';
+  quoteState.includeShear = false;
   document.getElementById('q-base-input').value = 73;
   document.getElementById('q-target-input').value = 77;
   document.getElementById('q-width-custom').value = '';
   refreshQuoteButtons();
+  updateQuoteShearToggleUI();
   calcQuote();
   showToast('🔄 報價已重設');
 }
@@ -1265,21 +1556,40 @@ function calcQuote() {
   const card = document.getElementById('q-result-card');
   const finalLabel = document.getElementById('q-res-final-label');
   const finalVal = document.getElementById('q-res-final-val');
+  const shearRow = document.getElementById('q-res-shear-row');
+  const shearValEl = document.getElementById('q-res-shear');
+  const lossRow = document.getElementById('q-res-loss-row');
+  const lossValEl = document.getElementById('q-res-loss');
 
   if (quoteState.mode === 'fwd') {
     const base = numVal('q-base-input');
-    const total = base + thickAdd + widthAdd + surfAdd + filmAdd;
+    const shearAdd = quoteState.includeShear ? currentShearAvgFee : 0;
+    const includeQingLoss = quoteState.includeShear && shearMode === 'qing';
+    const lossAdd = includeQingLoss ? Math.max(0, currentLossShearVal) : 0;
+    const total = base + thickAdd + widthAdd + surfAdd + filmAdd + shearAdd + lossAdd;
+
     document.getElementById('q-res-top-label').textContent = 'BASE 基價';
     document.getElementById('q-res-top-val').textContent = base;
     document.getElementById('q-res-thick').textContent = `+${thickAdd}`;
     document.getElementById('q-res-width').textContent = `+${widthAdd}`;
     document.getElementById('q-res-surf').textContent = `+${surfAdd}`;
     document.getElementById('q-res-film').textContent = `+${filmAdd}`;
+
+    if (shearRow && shearValEl) {
+      shearRow.classList.toggle('hidden', !quoteState.includeShear);
+      shearValEl.textContent = `+${Number(shearAdd.toFixed(2))}`;
+    }
+    if (lossRow && lossValEl) {
+      lossRow.classList.toggle('hidden', !includeQingLoss);
+      lossValEl.textContent = `+${Number(lossAdd.toFixed(2))}`;
+    }
+
     finalLabel.textContent = '試算總報價';
     finalVal.textContent = Number(total.toFixed(2));
     card.className = 'rounded-2xl p-4 bg-emerald-50/90 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-1.5';
     finalLabel.className = 'text-sm font-extrabold text-iosGreen dark:text-iosGreenDark';
     finalVal.className = 'text-3xl font-black text-iosGreen dark:text-iosGreenDark';
+    updateQuoteShearToggleUI();
   } else {
     const target = numVal('q-target-input');
     const base = target - thickAdd - widthAdd - surfAdd - filmAdd;
@@ -1289,6 +1599,8 @@ function calcQuote() {
     document.getElementById('q-res-width').textContent = `-${widthAdd}`;
     document.getElementById('q-res-surf').textContent = `-${surfAdd}`;
     document.getElementById('q-res-film').textContent = `-${filmAdd}`;
+    if (shearRow) shearRow.classList.add('hidden');
+    if (lossRow) lossRow.classList.add('hidden');
     finalLabel.textContent = '反推原始 BASE';
     finalVal.textContent = Number(base.toFixed(2));
     card.className = 'rounded-2xl p-4 bg-red-50/90 dark:bg-red-950/30 border border-red-200 dark:border-red-800/60 space-y-1.5';
@@ -1300,7 +1612,7 @@ function calcQuote() {
 // =========================================================================
 // 3B. 報價分頁：拍照報價 & Gemini 雲端語音輸入模組（防死鎖 + 隨時中止）
 // =========================================================================
-const QUOTE_AI_MODELS = ['gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+const QUOTE_AI_MODELS = ['gemini-helium', 'gemini-4-neon', 'gemini-3.5-flash-lite'];
 let quoteAiItems = [];
 let quoteAiRawImage = null;
 let quoteMediaRecorder = null;
@@ -1308,7 +1620,7 @@ let quoteAudioChunks = [];
 let quoteAudioStream = null;
 let quoteVoiceRecording = false;
 let quoteVoiceProcessing = false;
-let quoteVoiceTarget = 'ai'; // 'single' 或 'ai'
+let quoteVoiceTarget = 'ai';
 let quoteAiAbortCtrl = null;
 
 function forceStopQuoteAudioStream() {
@@ -1389,7 +1701,6 @@ async function toggleQuoteVoice(targetMode) {
     return;
   }
 
-  // 若正在辨識中，再次點擊直接中止
   if (quoteVoiceProcessing) {
     abortQuoteAiOperations();
     setQuoteVoiceStatus(targetMode, '🛑 已中止雲端語音辨識，可重新點擊錄音');
@@ -1397,7 +1708,6 @@ async function toggleQuoteVoice(targetMode) {
     return;
   }
 
-  // 若正在錄音中 -> 停止並送出辨識
   if (quoteVoiceRecording) {
     quoteVoiceRecording = false;
     quoteVoiceProcessing = true;
@@ -1414,7 +1724,6 @@ async function toggleQuoteVoice(targetMode) {
     return;
   }
 
-  // 啟動全新錄音前先強制清理殘留連線
   abortQuoteAiOperations();
   quoteVoiceTarget = targetMode;
 
@@ -1784,7 +2093,6 @@ function renderQuoteAiCards() {
   }).join('');
 }
 
-// 局部更新 DOM，避免手機輸入時鍵盤收合
 function updateQuoteAiField(idx, field, val) {
   if (!quoteAiItems[idx]) return;
   quoteAiItems[idx][field] = (field === 'base' || field === 'width') ? (parseFloat(val) || 0) : val;
@@ -2062,7 +2370,7 @@ function calcMeter() {
 }
 
 // =========================================================================
-// 6. 分頁 4：剪床切工（代切 / 切清）
+// 6. 分頁 4：剪床切工（代切 / 切清，含切清損耗連動）
 // =========================================================================
 let shearMode = 'dai';
 let shearCardSeq = 0;
@@ -2071,7 +2379,16 @@ function switchShearMode(mode) {
   shearMode = mode;
   setSegActive(['seg-s-dai', 'seg-s-qing'], `seg-s-${mode}`);
   document.getElementById('s-lead-weight-wrap').classList.toggle('hidden', mode !== 'dai');
+  const qingWrap = document.getElementById('s-qing-loss-wrap');
+  if (qingWrap) qingWrap.classList.toggle('hidden', mode !== 'qing');
+  updateQuoteShearToggleUI();
   calcShearSummary();
+}
+
+function onShearQingInKgInput(val) {
+  const lsIn = document.getElementById('ls-in');
+  if (lsIn) lsIn.value = val;
+  calcLossShear();
 }
 
 function lookupShearRate(thick, width, len) {
@@ -2166,8 +2483,19 @@ function calcShearSummary() {
   });
   const denom = shearMode === 'dai' ? numVal('s-lead-weight') : sumKg;
   const avg = denom > 0 ? (sumCost / denom) : 0;
+  currentShearAvgFee = avg;
+
   document.getElementById('s-sum-weight').textContent = sumKg.toFixed(2);
   document.getElementById('s-avg-fee').textContent = avg.toFixed(2);
+
+  if (shearMode === 'qing' && sumKg > 0) {
+    const lsOut = document.getElementById('ls-out');
+    if (lsOut) lsOut.value = Number(sumKg.toFixed(2));
+    calcLossShear();
+  }
+  if (quoteState.includeShear) {
+    calcQuote();
+  }
 }
 
 // =========================================================================
@@ -2213,10 +2541,25 @@ function calcLossShear() {
   const remVal = lookupScrapValue(mat, remKg);
   const unitCost = numVal('ls-base') + numVal('ls-extra') + numVal('ls-sadd') + numVal('ls-fadd');
   const loss = outKg > 0 ? ((unitCost * inKg - remKg * remVal) / outKg - unitCost) : 0;
+  currentLossShearVal = loss;
 
   document.getElementById('ls-rem-kg').textContent = remKg.toFixed(1);
   document.getElementById('ls-rem-val').textContent = remVal;
   document.getElementById('ls-result').textContent = loss.toFixed(2);
+
+  // 同步回剪床分頁的切清損耗預覽區
+  const sQingIn = document.getElementById('s-qing-in-kg');
+  if (sQingIn && document.activeElement !== sQingIn) {
+    sQingIn.value = inKg;
+  }
+  const sQingMeta = document.getElementById('s-qing-loss-meta');
+  if (sQingMeta) sQingMeta.textContent = `餘料 ${remKg.toFixed(1)} kg（附價 ${remVal} 元）`;
+  const sQingVal = document.getElementById('s-qing-loss-val');
+  if (sQingVal) sQingVal.textContent = Math.max(0, loss).toFixed(2);
+
+  if (quoteState.includeShear && shearMode === 'qing') {
+    calcQuote();
+  }
 }
 
 function onLossNoHoopSpecChange() {
@@ -2857,7 +3200,7 @@ async function handleRefPhotoUpload(input) {
     document.getElementById('ref-photo-preview-wrap').classList.remove('hidden');
 
     const prompt = buildRefPhotoPrompt(target, shearThick);
-    const candidateModels = ['gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    const candidateModels = ['gemini-helium', 'gemini-4-neon', 'gemini-3.5-flash-lite'];
     let resData = null;
     let lastErr = '';
 
@@ -3078,7 +3421,731 @@ function cancelPhotoDiffs() {
 }
 
 // =========================================================================
-// 10. 應用程式啟動初始化
+// 10. 分頁 8：市場行情自動抓取與離線快取模組（並行競速 + 直連備援 + AI補抓）
+// =========================================================================
+const MARKET_CACHE_KEY = 'KUIHUA_V8_MARKET_CACHE';
+const MARKET_URLS = {
+  sts304: 'https://chart.metaltrade.tw/sts/ndomestic/2/',
+  sts316c: 'https://chart.metaltrade.tw/sts/ndomestic/5/',
+  sts316h: 'https://chart.metaltrade.tw/sts/ndomestic/1/',
+  sts430: 'https://chart.metaltrade.tw/sts/ndomestic/3/',
+  nickel: 'https://www.macromicro.me/charts/908/commodity-nickel',
+  nickelAlt: 'https://chart.metaltrade.tw/ni/ndomestic/',
+  usd: 'https://rate.bot.com.tw/xrt?Lang=zh-TW',
+  usdCsv: 'https://rate.bot.com.tw/xrt/flcsv/0/day',
+  usdDirect1: 'https://open.er-api.com/v6/latest/USD',
+  usdDirect2: 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
+  twii: 'https://tw.stock.yahoo.com/quote/%5ETWII',
+  twiiApi: 'https://query1.finance.yahoo.com/v8/finance/chart/%5ETWII?interval=1d&range=5d',
+  twseApi: 'https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK'
+};
+
+let marketCache = {
+  lastSync: null,
+  sts: {
+    updatedAt: null,
+    grades: {
+      sts304:  { value: null, sub: '尚無紀錄' },
+      sts316c: { value: null, sub: '尚無紀錄' },
+      sts316h: { value: null, sub: '尚無紀錄' },
+      sts430:  { value: null, sub: '尚無紀錄' }
+    }
+  },
+  nickel: { value: null, sub: 'USD / 噸', updatedAt: null },
+  usd:    { value: null, spotBuy: null, spotSell: null, cashBuy: null, cashSell: null, updatedAt: null },
+  twii:   { value: null, change: null, changePct: null, updatedAt: null }
+};
+
+let marketEditKey = null;
+let isFetchingMarket = false;
+
+// 逾時 fetch 工具
+async function fetchWithTimeout(url, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return await resp.text();
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
+  }
+}
+
+// 相容所有 iOS 版本的競速工具（第一個成功即回傳）
+function raceFirstSuccess(promises) {
+  return new Promise((resolve, reject) => {
+    let rejectedCount = 0;
+    const errors = [];
+    promises.forEach((p, idx) => {
+      Promise.resolve(p).then(resolve).catch(err => {
+        errors[idx] = err;
+        rejectedCount++;
+        if (rejectedCount === promises.length) {
+          reject(errors[0] || new Error('所有來源皆失敗'));
+        }
+      });
+    });
+  });
+}
+
+// 透過 Jina Reader 讀取已執行 JS 的網頁純文字（原生支援 CORS）
+async function fetchViaJina(targetUrl) {
+  const text = await fetchWithTimeout(`https://r.jina.ai/${targetUrl}`, 10000);
+  if (!text || text.length < 40 || /Just a moment\.\.\.|Access denied|403 Forbidden/i.test(text.slice(0, 300))) {
+    throw new Error('Jina 讀取受限');
+  }
+  return text;
+}
+
+// 並行競速多個 CORS 代理（大幅縮短等待時間）
+async function fetchViaCorsProxy(targetUrl) {
+  const tasks = [
+    fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 7500).then(t => {
+      const json = JSON.parse(t);
+      if (!json.contents || json.contents.length < 40) throw new Error('allorigins empty');
+      if (/Just a moment\.\.\.|cf-browser-verification/i.test(json.contents)) throw new Error('CF blocked');
+      return json.contents;
+    }),
+    fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 7500).then(t => {
+      if (!t || t.length < 40 || /Just a moment\.\.\.|cf-browser-verification/i.test(t)) throw new Error('codetabs blocked');
+      return t;
+    }),
+    fetchWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`, 7500).then(t => {
+      if (!t || t.length < 40 || /Just a moment\.\.\.|cf-browser-verification/i.test(t)) throw new Error('corsproxy blocked');
+      return t;
+    })
+  ];
+  return raceFirstSuccess(tasks);
+}
+
+// 專用解析器：解析台灣金屬網 (chart.metaltrade.tw) 的「YYYY年MM月平均價格為X,XXX.X美元/公噸，與上月比...」
+function parseMetalTradeText(raw) {
+  const m = raw.match(/(\d{4}年\d{1,2}月)平均價格為\s*(?:新台幣)?\s*([\d,]+(?:\.\d+)?)\s*(美元\/公噸|新台幣元\/公斤)/);
+  if (!m) return null;
+  const monthStr = m[1];
+  const priceStr = m[2];
+  const mom = raw.match(/與上月比(上漲|下跌|持平)\s*([\d.]+%)?/);
+  let momText = '';
+  if (mom) {
+    if (mom[1] === '上漲') momText = ` ▲+${mom[2] || ''}`;
+    else if (mom[1] === '下跌') momText = ` ▼-${mom[2] || ''}`;
+    else momText = ' 持平';
+  }
+  return {
+    value: priceStr,
+    sub: `${monthStr}${momText}`
+  };
+}
+
+function loadMarketCache() {
+  try {
+    const raw = localStorage.getItem(MARKET_CACHE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      const savedGrades = parsed.sts?.grades || {};
+      marketCache = {
+        lastSync: parsed.lastSync || null,
+        sts: {
+          updatedAt: parsed.sts?.updatedAt || null,
+          grades: {
+            sts304:  { ...marketCache.sts.grades.sts304,  ...(savedGrades.sts304  || {}) },
+            sts316c: { ...marketCache.sts.grades.sts316c, ...(savedGrades.sts316c || {}) },
+            sts316h: { ...marketCache.sts.grades.sts316h, ...(savedGrades.sts316h || {}) },
+            sts430:  { ...marketCache.sts.grades.sts430,  ...(savedGrades.sts430  || {}) }
+          }
+        },
+        nickel: { ...marketCache.nickel, ...(parsed.nickel || {}) },
+        usd:    { ...marketCache.usd, ...(parsed.usd || {}) },
+        twii:   { ...marketCache.twii, ...(parsed.twii || {}) }
+      };
+    }
+  } catch (err) {
+    console.warn('讀取行情快取失敗:', err);
+  }
+}
+
+function saveMarketCache() {
+  try {
+    localStorage.setItem(MARKET_CACHE_KEY, JSON.stringify(marketCache));
+  } catch (err) {
+    console.warn('儲存行情快取失敗:', err);
+  }
+}
+
+function setMarketItemStatus(key, text, type = 'neutral') {
+  const el = document.getElementById(`mk-${key}-status`);
+  if (!el) return;
+  el.textContent = text;
+  if (type === 'ok') {
+    el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-iosGreen dark:text-iosGreenDark';
+  } else if (type === 'loading') {
+    el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/40 text-iosBlue dark:text-iosBlueDark';
+  } else if (type === 'cache') {
+    el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300';
+  } else {
+    el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-iosSubDark text-gray-500';
+  }
+}
+
+function updateNetworkBadge() {
+  const badge = document.getElementById('mk-net-badge');
+  if (!badge) return;
+  if (navigator.onLine) {
+    badge.textContent = '🟢 線上';
+    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-iosGreen dark:text-iosGreenDark';
+  } else {
+    badge.textContent = '🟠 離線快取';
+    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300';
+  }
+}
+
+function renderMarketCards() {
+  updateNetworkBadge();
+  const syncEl = document.getElementById('mk-last-sync');
+  if (syncEl) {
+    syncEl.textContent = marketCache.lastSync
+      ? `最後成功更新：${marketCache.lastSync}`
+      : (navigator.onLine ? '正在抓取最新行情...' : '目前無網路，尚無快取紀錄');
+  }
+
+  // 1. 不鏽鋼各鋼材鋼價 (304 / 316冷軋 / 316熱軋 / 430)
+  const grades = marketCache.sts.grades;
+  ['sts304', 'sts316c', 'sts316h', 'sts430'].forEach(gKey => {
+    const item = grades[gKey] || {};
+    const valEl = document.getElementById(`mk-${gKey}-val`);
+    const subEl = document.getElementById(`mk-${gKey}-sub`);
+    if (valEl) valEl.textContent = item.value !== null ? item.value : '--';
+    if (subEl) {
+      subEl.textContent = item.sub || '尚無紀錄';
+      if (item.sub && item.sub.includes('▲')) {
+        subEl.className = 'text-[10px] font-bold text-iosRed dark:text-iosRedDark truncate';
+      } else if (item.sub && item.sub.includes('▼')) {
+        subEl.className = 'text-[10px] font-bold text-iosGreen dark:text-iosGreenDark truncate';
+      } else {
+        subEl.className = 'text-[10px] font-semibold text-gray-500 dark:text-gray-400 truncate';
+      }
+    }
+  });
+  document.getElementById('mk-sts-time').textContent = marketCache.sts.updatedAt ? `更新：${marketCache.sts.updatedAt}` : '尚無紀錄';
+
+  // 2. 國際鎳價
+  const nk = marketCache.nickel;
+  document.getElementById('mk-nickel-val').textContent = nk.value !== null ? nk.value : '--';
+  document.getElementById('mk-nickel-sub').textContent = nk.sub || 'USD / 噸';
+  document.getElementById('mk-nickel-time').textContent = nk.updatedAt ? `更新：${nk.updatedAt}` : '尚無紀錄';
+
+  // 3. 台幣美金匯率
+  const usd = marketCache.usd;
+  document.getElementById('mk-usd-val').textContent = usd.value !== null ? usd.value : '--';
+  document.getElementById('mk-usd-sub').textContent = (usd.spotBuy && usd.spotSell) ? '即期賣出' : (usd.value ? '即時匯率' : '即期賣出');
+  document.getElementById('mk-usd-spot').textContent = (usd.spotBuy && usd.spotSell) ? `${usd.spotBuy} / ${usd.spotSell}` : '-- / --';
+  document.getElementById('mk-usd-cash').textContent = (usd.cashBuy && usd.cashSell) ? `${usd.cashBuy} / ${usd.cashSell}` : '-- / --';
+  document.getElementById('mk-usd-time').textContent = usd.updatedAt ? `更新：${usd.updatedAt}` : '尚無紀錄';
+
+  // 4. 台股大盤指數
+  const twii = marketCache.twii;
+  const twiiValEl = document.getElementById('mk-twii-val');
+  const twiiChgEl = document.getElementById('mk-twii-change');
+  twiiValEl.textContent = twii.value !== null ? twii.value : '--';
+  if (twii.change !== null && twii.change !== undefined && twii.change !== '') {
+    const chgNum = parseFloat(String(twii.change).replace(/[^\d.-]/g, ''));
+    const isUp = !isNaN(chgNum) && chgNum > 0;
+    const isDown = !isNaN(chgNum) && chgNum < 0;
+    const pctStr = twii.changePct ? ` (${twii.changePct})` : '';
+    const cleanChg = String(twii.change).replace(/^[+-]/, '');
+    twiiChgEl.textContent = `${isUp ? '▲ +' : (isDown ? '▼ -' : '')}${cleanChg}${pctStr}`;
+    twiiChgEl.className = isUp
+      ? 'text-xs font-extrabold text-iosRed dark:text-iosRedDark'
+      : (isDown ? 'text-xs font-extrabold text-iosGreen dark:text-iosGreenDark' : 'text-xs font-extrabold text-gray-500');
+  } else {
+    twiiChgEl.textContent = '--';
+    twiiChgEl.className = 'text-xs font-extrabold text-gray-500';
+  }
+  document.getElementById('mk-twii-time').textContent = twii.updatedAt ? `更新：${twii.updatedAt}` : '尚無紀錄';
+}
+
+// 單一鋼材抓取輔助函式
+async function fetchSingleMetalTradeGrade(gKey, url) {
+  const raw = await raceFirstSuccess([
+    fetchViaCorsProxy(url),
+    fetchViaJina(url)
+  ]);
+  const parsed = parseMetalTradeText(raw);
+  if (!parsed) throw new Error(`${gKey} 解析無結果`);
+  marketCache.sts.grades[gKey] = parsed;
+  const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+  marketCache.sts.updatedAt = nowStr;
+  marketCache.lastSync = nowStr;
+  saveMarketCache();
+  renderMarketCards();
+  return true;
+}
+
+// 解析 1：台灣金屬網 不鏽鋼 4 種鋼材並行抓取
+async function fetchMetalTradeSts() {
+  setMarketItemStatus('sts', '⏳ 抓取 4 鋼材中', 'loading');
+  const targets = [
+    ['sts304',  MARKET_URLS.sts304],
+    ['sts316c', MARKET_URLS.sts316c],
+    ['sts316h', MARKET_URLS.sts316h],
+    ['sts430',  MARKET_URLS.sts430]
+  ];
+  const settled = await Promise.all(
+    targets.map(([k, u]) => fetchSingleMetalTradeGrade(k, u).catch(err => {
+      console.warn(`抓取 ${k} 失敗:`, err);
+      return false;
+    }))
+  );
+  const okCount = settled.filter(Boolean).length;
+  if (okCount > 0) {
+    setMarketItemStatus('sts', okCount === 4 ? '✅ 4鋼材已更新' : `✅ 已更新 ${okCount}/4`, 'ok');
+    return true;
+  }
+  const hasAnyCache = Object.values(marketCache.sts.grades).some(g => g.value !== null);
+  setMarketItemStatus('sts', hasAnyCache ? '📦 上次快取' : '⚠️ 需AI補抓', 'cache');
+  return false;
+}
+
+// 解析 2：國際鎳價（並行競速：財經M平方 + 台灣金屬網 LME 鎳現貨高穩定備援）
+async function fetchMacroMicroNickel() {
+  setMarketItemStatus('nickel', '⏳ 抓取中', 'loading');
+  try {
+    const result = await raceFirstSuccess([
+      // 來源 A：台灣金屬網 LME 鎳現貨（伺服器直出純文字，極高成功率）
+      raceFirstSuccess([
+        fetchViaCorsProxy(MARKET_URLS.nickelAlt),
+        fetchViaJina(MARKET_URLS.nickelAlt)
+      ]).then(raw => {
+        const p = parseMetalTradeText(raw);
+        if (!p) throw new Error('metaltrade nickel parse fail');
+        return { value: p.value, sub: `USD/噸 · ${p.sub}` };
+      }),
+      // 來源 B：財經M平方
+      raceFirstSuccess([
+        fetchViaJina(MARKET_URLS.nickel),
+        fetchViaCorsProxy(MARKET_URLS.nickel)
+      ]).then(raw => {
+        const m = raw.match(/(?:最新|LME\s*鎳|鎳價|Nickel)[^0-9]{0,25}([1-3]\d,\d{3}(?:\.\d+)?)/i)
+          || raw.match(/"stat_val"\s*:\s*"?([1-3]\d,?\d{3}(?:\.\d+)?)"?/i)
+          || raw.match(/\b([1-3]\d,\d{3}(?:\.\d{1,2})?)\b/);
+        if (!m) throw new Error('macromicro parse fail');
+        const num = parseFloat(m[1].replace(/,/g, ''));
+        if (isNaN(num) || num < 10000 || num > 40000) throw new Error('out of range');
+        return { value: num.toLocaleString('en-US'), sub: 'USD / 噸 (M平方)' };
+      })
+    ]);
+
+    const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+    marketCache.nickel = { value: result.value, sub: result.sub, updatedAt: nowStr };
+    marketCache.lastSync = nowStr;
+    saveMarketCache();
+    setMarketItemStatus('nickel', '✅ 已更新', 'ok');
+    renderMarketCards();
+    return true;
+  } catch (err) {
+    console.warn('抓取國際鎳價失敗:', err);
+    setMarketItemStatus('nickel', marketCache.nickel.value ? '📦 上次快取' : '⚠️ 需AI補抓', 'cache');
+    return false;
+  }
+}
+
+// 解析 3：台灣銀行 台幣美金匯率（附免代理直連備援 API，確保 100% 顯示）
+async function fetchBotUsdRate() {
+  setMarketItemStatus('usd', '⏳ 抓取中', 'loading');
+  try {
+    let cashBuy = null, cashSell = null, spotBuy = null, spotSell = null;
+
+    // 第一層：台銀官方 CSV / 牌告頁（並行競速代理 + Jina）
+    try {
+      const csv = await fetchViaCorsProxy(MARKET_URLS.usdCsv);
+      const usdLine = csv.split(/\r?\n/).find(line => line.startsWith('USD,'));
+      if (usdLine) {
+        const cols = usdLine.split(',');
+        if (cols.length >= 14) {
+          cashBuy = parseFloat(cols[2]).toFixed(3);
+          spotBuy = parseFloat(cols[3]).toFixed(3);
+          cashSell = parseFloat(cols[12]).toFixed(3);
+          spotSell = parseFloat(cols[13]).toFixed(3);
+        }
+      }
+    } catch (e) {
+      try {
+        const text = await fetchViaJina(MARKET_URLS.usd);
+        const usdRow = text.match(/USD[\s\S]{0,180}/);
+        if (usdRow) {
+          const rates = [...usdRow[0].matchAll(/\b([23]\d\.\d{2,4})\b/g)].map(m => parseFloat(m[1]).toFixed(3));
+          if (rates.length >= 4) {
+            [cashBuy, cashSell, spotBuy, spotSell] = rates;
+          }
+        }
+      } catch (e2) {}
+    }
+
+    // 第二層（免代理直連備援）：瀏覽器直接呼叫開放匯率 API，絕不受代理影響
+    let isDirectFallback = false;
+    if (!spotSell) {
+      const directRate = await raceFirstSuccess([
+        fetchWithTimeout(MARKET_URLS.usdDirect1, 6000).then(t => {
+          const d = JSON.parse(t);
+          if (d?.rates?.TWD) return parseFloat(d.rates.TWD);
+          throw new Error('no TWD');
+        }),
+        fetchWithTimeout(MARKET_URLS.usdDirect2, 6000).then(t => {
+          const d = JSON.parse(t);
+          if (d?.usd?.twd) return parseFloat(d.usd.twd);
+          throw new Error('no twd');
+        })
+      ]);
+      spotSell = directRate.toFixed(3);
+      isDirectFallback = true;
+    }
+
+    const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+    marketCache.usd = {
+      value: spotSell,
+      spotBuy: isDirectFallback ? null : spotBuy,
+      spotSell: isDirectFallback ? null : spotSell,
+      cashBuy: isDirectFallback ? null : cashBuy,
+      cashSell: isDirectFallback ? null : cashSell,
+      updatedAt: isDirectFallback ? `${nowStr} (直連)` : nowStr
+    };
+    marketCache.lastSync = nowStr;
+    saveMarketCache();
+    setMarketItemStatus('usd', isDirectFallback ? '✅ 即時匯率' : '✅ 台銀牌告', 'ok');
+    renderMarketCards();
+    return true;
+  } catch (err) {
+    console.warn('抓取匯率失敗:', err);
+    setMarketItemStatus('usd', marketCache.usd.value ? '📦 上次快取' : '⚠️ 抓取失敗', 'cache');
+    return false;
+  }
+}
+
+// 解析 4：Yahoo 股市 台股大盤指數 (^TWII) + TWSE 證交所備援
+async function fetchYahooTwii() {
+  setMarketItemStatus('twii', '⏳ 抓取中', 'loading');
+  try {
+    let price = null, chg = null, chgPct = null;
+
+    // 並行嘗試：Yahoo Chart API、Yahoo 股市 Jina 頁面、TWSE 證交所 OpenAPI
+    const result = await raceFirstSuccess([
+      fetchViaCorsProxy(MARKET_URLS.twiiApi).then(jsonText => {
+        const data = JSON.parse(jsonText);
+        const meta = data?.chart?.result?.[0]?.meta;
+        if (!meta || !meta.regularMarketPrice) throw new Error('no meta');
+        const p = parseFloat(meta.regularMarketPrice);
+        const prev = parseFloat(meta.chartPreviousClose || meta.previousClose || p);
+        const c = p - prev;
+        return { price: p, chg: c, chgPct: prev > 0 ? `${((c / prev) * 100).toFixed(2)}%` : '0.00%' };
+      }),
+      fetchViaJina(MARKET_URLS.twii).then(text => {
+        const m = text.match(/加權指數[\s\S]{0,160}?([1-4]\d,\d{3}\.\d{2})/) || text.match(/\b([1-4]\d,\d{3}\.\d{2})\b/);
+        if (!m) throw new Error('no twii in jina');
+        const p = parseFloat(m[1].replace(/,/g, ''));
+        const cMatch = text.slice(m.index, m.index + 120).match(/([+-]?\d+(?:,\d{3})?\.\d{2})\s*\(([+-]?\d+\.\d+%)\)/);
+        return {
+          price: p,
+          chg: cMatch ? parseFloat(cMatch[1].replace(/,/g, '')) : null,
+          chgPct: cMatch ? cMatch[2] : null
+        };
+      }),
+      fetchViaCorsProxy(MARKET_URLS.twseApi).then(jsonText => {
+        const arr = JSON.parse(jsonText);
+        if (!Array.isArray(arr) || arr.length === 0) throw new Error('empty twse');
+        const last = arr[arr.length - 1];
+        const p = parseFloat(String(last.Taiex || '').replace(/,/g, ''));
+        const c = parseFloat(String(last.Change || '').replace(/,/g, ''));
+        if (isNaN(p)) throw new Error('invalid twse');
+        const prev = !isNaN(c) ? p - c : p;
+        return { price: p, chg: isNaN(c) ? null : c, chgPct: prev > 0 && !isNaN(c) ? `${((c / prev) * 100).toFixed(2)}%` : null };
+      })
+    ]);
+
+    price = result.price;
+    chg = result.chg;
+    chgPct = result.chgPct;
+
+    const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+    marketCache.twii = {
+      value: price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      change: chg !== null ? chg.toFixed(2) : null,
+      changePct: chgPct,
+      updatedAt: nowStr
+    };
+    marketCache.lastSync = nowStr;
+    saveMarketCache();
+    setMarketItemStatus('twii', '✅ 已更新', 'ok');
+    renderMarketCards();
+    return true;
+  } catch (err) {
+    console.warn('抓取台股大盤失敗:', err);
+    setMarketItemStatus('twii', marketCache.twii.value ? '📦 上次快取' : '⚠️ 需AI補抓', 'cache');
+    return false;
+  }
+}
+
+// 備援層：使用使用者已設定的 Gemini API + Google 搜尋聯網補抓受防爬蟲保護的網站
+async function fetchMissingViaGeminiSearch(keys, isManual = false) {
+  const apiKey = (localStorage.getItem('GEMINI_API_KEY') || '').trim();
+  if (!apiKey) {
+    if (isManual) {
+      showToast('請先設定 Gemini API Key 以啟用 AI 聯網補抓');
+      openApiKeyModal();
+    }
+    return 0;
+  }
+  if (!navigator.onLine) {
+    if (isManual) showToast('🟠 目前無網路，無法使用 AI 補抓');
+    return 0;
+  }
+
+  const aiBtn = document.getElementById('mk-ai-btn');
+  if (aiBtn) {
+    aiBtn.disabled = true;
+    aiBtn.textContent = '⏳ AI查詢中';
+  }
+  keys.forEach(k => setMarketItemStatus(k, '🤖 AI聯網查詢', 'loading'));
+
+  const fieldSpecs = {
+    sts: '"sts": {"sts304": {"value": "冷軋304亞洲價(美元/公噸)", "sub": "月份與漲跌"}, "sts316c": {"value": "冷軋316亞洲價(美元/公噸)", "sub": "月份與漲跌"}, "sts316h": {"value": "熱軋316中國價(美元/公噸)", "sub": "月份與漲跌"}, "sts430": {"value": "冷軋430亞洲價(美元/公噸)", "sub": "月份與漲跌"}}',
+    nickel: '"nickel": {"value": "LME國際鎳價最新數字(例如 15,649)", "sub": "USD / 噸"}',
+    usd: '"usd": {"value": "台灣銀行美金即期賣出匯率(例如 32.550)", "spotBuy": "即期買入", "spotSell": "即期賣出", "cashBuy": "現金買入", "cashSell": "現金賣出"}',
+    twii: '"twii": {"value": "台灣加權股價指數最新點數(例如 23,120.50)", "change": "漲跌點數含正負號", "changePct": "漲跌幅例如 +0.52%"}'
+  };
+
+  const prompt = `請使用 Google 搜尋查詢今天最新的台灣與國際市場行情（參考台灣金屬網 chart.metaltrade.tw 不鏽鋼 304/316/430 與 LME 鎳價、財經M平方 LME 鎳價、台灣銀行美金匯率、Yahoo 股市台股大盤 ^TWII），並只回傳純 JSON 物件（不要加 markdown 標記或任何多餘文字）：
+{
+  ${keys.map(k => fieldSpecs[k]).join(',\n  ')}
+}`;
+
+  let okCount = 0;
+  try {
+    const models = ['gemini-helium', 'gemini-4-neon', 'gemini-3.5-flash-lite'];
+    let resData = null;
+    for (const model of models) {
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            tools: [{ google_search: {} }]
+          })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.candidates && data.candidates[0]) {
+          resData = data;
+          break;
+        }
+      } catch (e) {}
+    }
+
+    if (!resData) throw new Error('Gemini 聯網查詢未回應');
+    const rawText = resData.candidates[0].content.parts.map(p => p.text || '').join('\n');
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('無法解析 AI 回傳格式');
+    const parsed = JSON.parse(jsonMatch[0]);
+    const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+
+    if (parsed.sts && typeof parsed.sts === 'object') {
+      let stsAny = false;
+      ['sts304', 'sts316c', 'sts316h', 'sts430'].forEach(gKey => {
+        if (parsed.sts[gKey]?.value) {
+          marketCache.sts.grades[gKey] = {
+            value: String(parsed.sts[gKey].value),
+            sub: parsed.sts[gKey].sub || 'USD / 噸 (AI)'
+          };
+          stsAny = true;
+        }
+      });
+      if (stsAny) {
+        marketCache.sts.updatedAt = `${nowStr} (AI)`;
+        setMarketItemStatus('sts', '🤖 AI已更新', 'ok');
+        okCount++;
+      }
+    }
+    if (parsed.nickel?.value) {
+      marketCache.nickel = { value: String(parsed.nickel.value), sub: parsed.nickel.sub || 'USD / 噸', updatedAt: `${nowStr} (AI)` };
+      setMarketItemStatus('nickel', '🤖 AI已更新', 'ok');
+      okCount++;
+    }
+    if (parsed.usd?.value) {
+      marketCache.usd = {
+        value: String(parsed.usd.value),
+        spotBuy: parsed.usd.spotBuy || marketCache.usd.spotBuy,
+        spotSell: parsed.usd.spotSell || String(parsed.usd.value),
+        cashBuy: parsed.usd.cashBuy || marketCache.usd.cashBuy,
+        cashSell: parsed.usd.cashSell || marketCache.usd.cashSell,
+        updatedAt: `${nowStr} (AI)`
+      };
+      setMarketItemStatus('usd', '🤖 AI已更新', 'ok');
+      okCount++;
+    }
+    if (parsed.twii?.value) {
+      marketCache.twii = {
+        value: String(parsed.twii.value),
+        change: parsed.twii.change || null,
+        changePct: parsed.twii.changePct || null,
+        updatedAt: `${nowStr} (AI)`
+      };
+      setMarketItemStatus('twii', '🤖 AI已更新', 'ok');
+      okCount++;
+    }
+
+    if (okCount > 0) {
+      marketCache.lastSync = nowStr;
+      saveMarketCache();
+      renderMarketCards();
+    }
+    if (isManual) {
+      showToast(okCount > 0 ? `🤖 AI 聯網已更新 ${okCount} 項行情` : '⚠️ AI 查詢未取得有效數值');
+    }
+  } catch (err) {
+    console.warn('Gemini 聯網補抓失敗:', err);
+    keys.forEach(k => setMarketItemStatus(k, marketCache[k].value ? '📦 上次快取' : '⚠️ 抓取失敗', 'cache'));
+    if (isManual) showToast(`❌ AI 補抓失敗：${err.message}`);
+  } finally {
+    if (aiBtn) {
+      aiBtn.disabled = false;
+      aiBtn.textContent = '🤖 AI補抓';
+    }
+  }
+  return okCount;
+}
+
+async function fetchAllMarketData(isManual = false) {
+  if (isFetchingMarket) return;
+  updateNetworkBadge();
+
+  if (!navigator.onLine) {
+    const hasStsCache = Object.values(marketCache.sts.grades).some(g => g.value !== null);
+    setMarketItemStatus('sts', hasStsCache ? '📦 離線快取' : '⚠️ 無網路', 'cache');
+    ['nickel', 'usd', 'twii'].forEach(k => {
+      setMarketItemStatus(k, marketCache[k].value ? '📦 離線快取' : '⚠️ 無網路', 'cache');
+    });
+    renderMarketCards();
+    if (isManual) showToast('🟠 目前無網路，顯示上次快取結果');
+    return;
+  }
+
+  isFetchingMarket = true;
+  const btn = document.getElementById('mk-refresh-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ 更新中...';
+  }
+
+  try {
+    const keys = ['sts', 'nickel', 'usd', 'twii'];
+    const results = await Promise.all([
+      fetchMetalTradeSts(),
+      fetchMacroMicroNickel(),
+      fetchBotUsdRate(),
+      fetchYahooTwii()
+    ]);
+
+    let okCount = results.filter(Boolean).length;
+    const failedKeys = keys.filter((_, idx) => !results[idx]);
+
+    // 若有項目因目標網站防爬蟲失敗，且已設定 Gemini API Key，自動啟動 AI 聯網補抓
+    if (failedKeys.length > 0 && (localStorage.getItem('GEMINI_API_KEY') || '').trim()) {
+      const aiOk = await fetchMissingViaGeminiSearch(failedKeys, false);
+      okCount += aiOk;
+    }
+
+    renderMarketCards();
+    if (isManual) {
+      showToast(okCount > 0 ? `✅ 已更新 ${okCount}/4 項市場行情` : '⚠️ 網站受限，請點「🤖 AI補抓」或「來源 ↗」');
+    }
+  } finally {
+    isFetchingMarket = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🔄 立即更新';
+    }
+  }
+}
+
+function openMarketEditModal(key) {
+  marketEditKey = key;
+  const titles = {
+    sts304: '不鏽鋼 304 冷軋 (亞洲)',
+    nickel: '國際鎳價 (LME)',
+    usd: '台幣/美金即期賣出',
+    twii: '台股大盤指數'
+  };
+  document.getElementById('modal-mk-title').textContent = `✏️ 手動更新：${titles[key] || ''}`;
+  if (key === 'sts304') {
+    document.getElementById('input-mk-val').value = marketCache.sts.grades.sts304?.value || '';
+    document.getElementById('input-mk-sub').value = marketCache.sts.grades.sts304?.sub || '';
+  } else {
+    document.getElementById('input-mk-val').value = marketCache[key]?.value || '';
+    document.getElementById('input-mk-sub').value = key === 'twii'
+      ? (marketCache.twii.change || '')
+      : (marketCache[key]?.sub || '');
+  }
+  const modal = document.getElementById('modal-market-edit');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeMarketEditModal() {
+  const modal = document.getElementById('modal-market-edit');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  marketEditKey = null;
+}
+
+function saveMarketManualEdit() {
+  if (!marketEditKey) return;
+  const val = document.getElementById('input-mk-val').value.trim();
+  const sub = document.getElementById('input-mk-sub').value.trim();
+  if (!val) {
+    showToast('⚠️ 請輸入數值');
+    return;
+  }
+  const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+  if (marketEditKey === 'sts304') {
+    marketCache.sts.grades.sts304 = { value: val, sub: sub || 'USD / 噸 (手動)' };
+    marketCache.sts.updatedAt = `${nowStr} (手動)`;
+    setMarketItemStatus('sts', '✏️ 已手動更新', 'ok');
+  } else if (marketEditKey === 'twii') {
+    marketCache.twii = { value: val, change: sub || null, changePct: null, updatedAt: `${nowStr} (手動)` };
+    setMarketItemStatus('twii', '✏️ 已手動更新', 'ok');
+  } else if (marketEditKey === 'usd') {
+    marketCache.usd = { ...marketCache.usd, value: val, spotSell: val, updatedAt: `${nowStr} (手動)` };
+    setMarketItemStatus('usd', '✏️ 已手動更新', 'ok');
+  } else {
+    marketCache[marketEditKey] = { value: val, sub: sub || marketCache[marketEditKey].sub, updatedAt: `${nowStr} (手動)` };
+    setMarketItemStatus(marketEditKey, '✏️ 已手動更新', 'ok');
+  }
+  marketCache.lastSync = nowStr;
+  saveMarketCache();
+  renderMarketCards();
+  closeMarketEditModal();
+  showToast('✅ 行情已儲存至離線快取');
+}
+
+function initMarketTab() {
+  loadMarketCache();
+  renderMarketCards();
+  window.addEventListener('online', () => {
+    updateNetworkBadge();
+    fetchAllMarketData(false);
+  });
+  window.addEventListener('offline', () => {
+    updateNetworkBadge();
+  });
+  // 開啟網頁後自動背景抓取 4 大網站行情
+  fetchAllMarketData(false);
+}
+
+// =========================================================================
+// 11. 應用程式啟動初始化
 // =========================================================================
 window.addEventListener('DOMContentLoaded', () => {
   initTheme();
@@ -3095,6 +4162,7 @@ window.addEventListener('DOMContentLoaded', () => {
   initLossFilm();
   addPackCard();
   initRefTables();
+  initMarketTab();
 });
 </script>
 </body>
