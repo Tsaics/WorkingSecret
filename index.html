@@ -3429,8 +3429,8 @@ const MARKET_URLS = {
   sts316c: 'https://chart.metaltrade.tw/sts/ndomestic/5/',
   sts316h: 'https://chart.metaltrade.tw/sts/ndomestic/1/',
   sts430: 'https://chart.metaltrade.tw/sts/ndomestic/3/',
+  nickelLive: 'https://tradingeconomics.com/commodity/nickel',
   nickel: 'https://www.macromicro.me/charts/908/commodity-nickel',
-  nickelAlt: 'https://chart.metaltrade.tw/ni/ndomestic/',
   usd: 'https://rate.bot.com.tw/xrt?Lang=zh-TW',
   usdCsv: 'https://rate.bot.com.tw/xrt/flcsv/0/day',
   usdDirect1: 'https://open.er-api.com/v6/latest/USD',
@@ -3618,7 +3618,7 @@ function renderMarketCards() {
     const item = grades[gKey] || {};
     const valEl = document.getElementById(`mk-${gKey}-val`);
     const subEl = document.getElementById(`mk-${gKey}-sub`);
-    if (valEl) valEl.textContent = item.value !== null ? item.value : '--';
+    if (valEl) valEl.textContent = item.value || '--';
     if (subEl) {
       subEl.textContent = item.sub || '尚無紀錄';
       if (item.sub && item.sub.includes('▲')) {
@@ -3630,127 +3630,185 @@ function renderMarketCards() {
       }
     }
   });
-  document.getElementById('mk-sts-time').textContent = marketCache.sts.updatedAt ? `更新：${marketCache.sts.updatedAt}` : '尚無紀錄';
+  const stsTimeEl = document.getElementById('mk-sts-time');
+  if (stsTimeEl) stsTimeEl.textContent = marketCache.sts.updatedAt ? `更新：${marketCache.sts.updatedAt}` : '尚無紀錄';
 
-  // 2. 國際鎳價
-  const nk = marketCache.nickel;
-  document.getElementById('mk-nickel-val').textContent = nk.value !== null ? nk.value : '--';
-  document.getElementById('mk-nickel-sub').textContent = nk.sub || 'USD / 噸';
-  document.getElementById('mk-nickel-time').textContent = nk.updatedAt ? `更新：${nk.updatedAt}` : '尚無紀錄';
+  // 2. 國際鎳價 (LME)
+  const ni = marketCache.nickel;
+  const niVal = document.getElementById('mk-nickel-val');
+  const niSub = document.getElementById('mk-nickel-sub');
+  const niTime = document.getElementById('mk-nickel-time');
+  if (niVal) niVal.textContent = ni.value || '--';
+  if (niSub) niSub.textContent = ni.sub || 'USD / 噸';
+  if (niTime) niTime.textContent = ni.updatedAt ? `更新：${ni.updatedAt}` : '尚無紀錄';
 
-  // 3. 台幣美金匯率
+  // 3. 台幣 / 美金匯率
   const usd = marketCache.usd;
-  document.getElementById('mk-usd-val').textContent = usd.value !== null ? usd.value : '--';
-  document.getElementById('mk-usd-sub').textContent = (usd.spotBuy && usd.spotSell) ? '即期賣出' : (usd.value ? '即時匯率' : '即期賣出');
-  document.getElementById('mk-usd-spot').textContent = (usd.spotBuy && usd.spotSell) ? `${usd.spotBuy} / ${usd.spotSell}` : '-- / --';
-  document.getElementById('mk-usd-cash').textContent = (usd.cashBuy && usd.cashSell) ? `${usd.cashBuy} / ${usd.cashSell}` : '-- / --';
-  document.getElementById('mk-usd-time').textContent = usd.updatedAt ? `更新：${usd.updatedAt}` : '尚無紀錄';
+  const usdVal = document.getElementById('mk-usd-val');
+  const usdSpot = document.getElementById('mk-usd-spot');
+  const usdCash = document.getElementById('mk-usd-cash');
+  const usdTime = document.getElementById('mk-usd-time');
+  if (usdVal) usdVal.textContent = usd.value || '--';
+  if (usdSpot) usdSpot.textContent = (usd.spotBuy && usd.spotSell) ? `${usd.spotBuy} / ${usd.spotSell}` : (usd.value ? `-- / ${usd.value}` : '-- / --');
+  if (usdCash) usdCash.textContent = (usd.cashBuy && usd.cashSell) ? `${usd.cashBuy} / ${usd.cashSell}` : '-- / --';
+  if (usdTime) usdTime.textContent = usd.updatedAt ? `更新：${usd.updatedAt}` : '尚無紀錄';
 
-  // 4. 台股大盤指數
-  const twii = marketCache.twii;
-  const twiiValEl = document.getElementById('mk-twii-val');
-  const twiiChgEl = document.getElementById('mk-twii-change');
-  twiiValEl.textContent = twii.value !== null ? twii.value : '--';
-  if (twii.change !== null && twii.change !== undefined && twii.change !== '') {
-    const chgNum = parseFloat(String(twii.change).replace(/[^\d.-]/g, ''));
-    const isUp = !isNaN(chgNum) && chgNum > 0;
-    const isDown = !isNaN(chgNum) && chgNum < 0;
-    const pctStr = twii.changePct ? ` (${twii.changePct})` : '';
-    const cleanChg = String(twii.change).replace(/^[+-]/, '');
-    twiiChgEl.textContent = `${isUp ? '▲ +' : (isDown ? '▼ -' : '')}${cleanChg}${pctStr}`;
-    twiiChgEl.className = isUp
-      ? 'text-xs font-extrabold text-iosRed dark:text-iosRedDark'
-      : (isDown ? 'text-xs font-extrabold text-iosGreen dark:text-iosGreenDark' : 'text-xs font-extrabold text-gray-500');
-  } else {
-    twiiChgEl.textContent = '--';
-    twiiChgEl.className = 'text-xs font-extrabold text-gray-500';
+  // 4. 台股大盤指數 (^TWII)
+  const tw = marketCache.twii;
+  const twVal = document.getElementById('mk-twii-val');
+  const twChg = document.getElementById('mk-twii-change');
+  const twTime = document.getElementById('mk-twii-time');
+  if (twVal) twVal.textContent = tw.value || '--';
+  if (twChg) {
+    if (tw.change !== null && tw.change !== undefined && tw.change !== '') {
+      const chgNum = parseFloat(String(tw.change).replace(/,/g, ''));
+      const sign = !isNaN(chgNum) && chgNum > 0 ? '+' : '';
+      const pctText = tw.changePct ? ` (${tw.changePct})` : '';
+      twChg.textContent = `${sign}${tw.change}${pctText}`;
+      if (!isNaN(chgNum) && chgNum > 0) {
+        twChg.className = 'text-xs font-extrabold text-iosRed dark:text-iosRedDark';
+      } else if (!isNaN(chgNum) && chgNum < 0) {
+        twChg.className = 'text-xs font-extrabold text-iosGreen dark:text-iosGreenDark';
+      } else {
+        twChg.className = 'text-xs font-extrabold text-gray-500';
+      }
+    } else {
+      twChg.textContent = '--';
+      twChg.className = 'text-xs font-extrabold text-gray-500';
+    }
   }
-  document.getElementById('mk-twii-time').textContent = twii.updatedAt ? `更新：${twii.updatedAt}` : '尚無紀錄';
+  if (twTime) twTime.textContent = tw.updatedAt ? `更新：${tw.updatedAt}` : '尚無紀錄';
 }
 
-// 單一鋼材抓取輔助函式
-async function fetchSingleMetalTradeGrade(gKey, url) {
-  const raw = await raceFirstSuccess([
-    fetchViaCorsProxy(url),
-    fetchViaJina(url)
-  ]);
-  const parsed = parseMetalTradeText(raw);
-  if (!parsed) throw new Error(`${gKey} 解析無結果`);
-  marketCache.sts.grades[gKey] = parsed;
-  const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
-  marketCache.sts.updatedAt = nowStr;
-  marketCache.lastSync = nowStr;
-  saveMarketCache();
-  renderMarketCards();
-  return true;
-}
-
-// 解析 1：台灣金屬網 不鏽鋼 4 種鋼材並行抓取
+// 解析 1：台灣金屬網 不鏽鋼各鋼材鋼價（並行抓取 304 / 316冷軋 / 316熱軋 / 430）
 async function fetchMetalTradeSts() {
-  setMarketItemStatus('sts', '⏳ 抓取 4 鋼材中', 'loading');
-  const targets = [
-    ['sts304',  MARKET_URLS.sts304],
-    ['sts316c', MARKET_URLS.sts316c],
-    ['sts316h', MARKET_URLS.sts316h],
-    ['sts430',  MARKET_URLS.sts430]
-  ];
-  const settled = await Promise.all(
-    targets.map(([k, u]) => fetchSingleMetalTradeGrade(k, u).catch(err => {
-      console.warn(`抓取 ${k} 失敗:`, err);
-      return false;
-    }))
-  );
-  const okCount = settled.filter(Boolean).length;
-  if (okCount > 0) {
-    setMarketItemStatus('sts', okCount === 4 ? '✅ 4鋼材已更新' : `✅ 已更新 ${okCount}/4`, 'ok');
+  setMarketItemStatus('sts', '⏳ 抓取中', 'loading');
+  const gradeKeys = ['sts304', 'sts316c', 'sts316h', 'sts430'];
+  let successCount = 0;
+
+  await Promise.all(gradeKeys.map(async gKey => {
+    try {
+      const url = MARKET_URLS[gKey];
+      const raw = await raceFirstSuccess([
+        fetchViaCorsProxy(url),
+        fetchViaJina(url)
+      ]);
+      const parsed = parseMetalTradeText(raw);
+      if (parsed) {
+        marketCache.sts.grades[gKey] = parsed;
+        successCount++;
+      }
+    } catch (e) {
+      console.warn(`抓取 ${gKey} 失敗:`, e);
+    }
+  }));
+
+  if (successCount > 0) {
+    const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+    marketCache.sts.updatedAt = nowStr;
+    marketCache.lastSync = nowStr;
+    saveMarketCache();
+    setMarketItemStatus('sts', `✅ 已更新 (${successCount}/4)`, 'ok');
+    renderMarketCards();
     return true;
   }
-  const hasAnyCache = Object.values(marketCache.sts.grades).some(g => g.value !== null);
-  setMarketItemStatus('sts', hasAnyCache ? '📦 上次快取' : '⚠️ 需AI補抓', 'cache');
+
+  const hasAny = gradeKeys.some(k => marketCache.sts.grades[k]?.value);
+  setMarketItemStatus('sts', hasAny ? '📦 上次快取' : '⚠️ 需AI補抓', 'cache');
   return false;
 }
 
-// 解析 2：國際鎳價（並行競速：財經M平方 + 台灣金屬網 LME 鎳現貨高穩定備援）
+// 解析 2：國際鎳價（僅抓最新單日行情：優先 Trading Economics 即時日價，次選財經M平方最新數據）
+function parseTradingEconomicsNickel(raw) {
+  // 1. 摘要列：Actual 14918 Daily Change 103.25 0.70%
+  const actualMatch = raw.match(/Actual[\s\S]{0,30}?([1-3]\d,?\d{3}(?:\.\d+)?)/i);
+  const chgMatch = raw.match(/Daily\s*Change[\s\S]{0,30}?([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?%)/i);
+  // 2. 表格列：Nickel 14,918.25 103 0.70%
+  const tableMatch = raw.match(/Nickel\s+([1-3]\d,\d{3}(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?%)/i);
+  // 3. 敘述句：Nickel rose/fell to 14,906 USD/T
+  const statMatch = raw.match(/Nickel\s+(?:rose|fell|increased|decreased|traded)[\s\S]{0,25}?([1-3]\d,?\d{3}(?:\.\d+)?)\s*USD\/T/i);
+
+  let rawNum = null;
+  let pctStr = '';
+  if (tableMatch) {
+    rawNum = tableMatch[1];
+    const pct = parseFloat(tableMatch[3]);
+    if (!isNaN(pct)) pctStr = pct > 0 ? ` ▲+${tableMatch[3]}` : (pct < 0 ? ` ▼${tableMatch[3]}` : ' 0%');
+  } else if (actualMatch) {
+    rawNum = actualMatch[1];
+    if (chgMatch) {
+      const pct = parseFloat(chgMatch[2]);
+      if (!isNaN(pct)) pctStr = pct > 0 ? ` ▲+${chgMatch[2]}` : (pct < 0 ? ` ▼${chgMatch[2]}` : ' 0%');
+    }
+  } else if (statMatch) {
+    rawNum = statMatch[1];
+  }
+
+  if (!rawNum) return null;
+  const num = parseFloat(rawNum.replace(/,/g, ''));
+  if (isNaN(num) || num < 8000 || num > 45000) return null;
+  return {
+    value: num.toLocaleString('en-US', { maximumFractionDigits: 2 }),
+    sub: `USD/噸 · 即時${pctStr}`
+  };
+}
+
+function parseMacroMicroNickel(raw) {
+  // 精準鎖定「最新數據」區塊，跨越日期 YYYY-MM-DD 抓出緊接在 USD/tonnes 前的最新數值
+  const block = raw.match(/最新數據[\s\S]{0,120}?(\d{4}-\d{2}-\d{2})[\s\S]{0,40}?([1-3]\d,\d{3}(?:\.\d+)?)\s*USD\/tonnes/i)
+    || raw.match(/LME-鎳期貨價格[\s\S]{0,120}?(\d{4}-\d{2}-\d{2})[\s\S]{0,40}?([1-3]\d,\d{3}(?:\.\d+)?)\s*USD\/tonnes/i)
+    || raw.match(/([1-3]\d,\d{3}(?:\.\d+)?)\s*USD\/tonnes/i);
+  if (!block) return null;
+  const dateStr = block.length >= 3 ? block[1] : '';
+  const priceRaw = block.length >= 3 ? block[2] : block[1];
+  const num = parseFloat(priceRaw.replace(/,/g, ''));
+  if (isNaN(num) || num < 8000 || num > 45000) return null;
+  return {
+    value: num.toLocaleString('en-US', { maximumFractionDigits: 2 }),
+    sub: dateStr ? `USD/噸 · ${dateStr} (M平方)` : 'USD/噸 (M平方)'
+  };
+}
+
 async function fetchMacroMicroNickel() {
-  setMarketItemStatus('nickel', '⏳ 抓取中', 'loading');
+  setMarketItemStatus('nickel', '⏳ 抓取最新', 'loading');
+  let result = null;
+
+  // 第一優先：Trading Economics 當日即時鎳價
   try {
-    const result = await raceFirstSuccess([
-      // 來源 A：台灣金屬網 LME 鎳現貨（伺服器直出純文字，極高成功率）
-      raceFirstSuccess([
-        fetchViaCorsProxy(MARKET_URLS.nickelAlt),
-        fetchViaJina(MARKET_URLS.nickelAlt)
-      ]).then(raw => {
-        const p = parseMetalTradeText(raw);
-        if (!p) throw new Error('metaltrade nickel parse fail');
-        return { value: p.value, sub: `USD/噸 · ${p.sub}` };
-      }),
-      // 來源 B：財經M平方
-      raceFirstSuccess([
+    const raw = await raceFirstSuccess([
+      fetchViaJina(MARKET_URLS.nickelLive),
+      fetchViaCorsProxy(MARKET_URLS.nickelLive)
+    ]);
+    result = parseTradingEconomicsNickel(raw);
+  } catch (e) {
+    console.warn('Trading Economics 鎳價抓取失敗:', e);
+  }
+
+  // 第二順位：財經 M 平方「最新數據」區塊
+  if (!result) {
+    try {
+      const raw = await raceFirstSuccess([
         fetchViaJina(MARKET_URLS.nickel),
         fetchViaCorsProxy(MARKET_URLS.nickel)
-      ]).then(raw => {
-        const m = raw.match(/(?:最新|LME\s*鎳|鎳價|Nickel)[^0-9]{0,25}([1-3]\d,\d{3}(?:\.\d+)?)/i)
-          || raw.match(/"stat_val"\s*:\s*"?([1-3]\d,?\d{3}(?:\.\d+)?)"?/i)
-          || raw.match(/\b([1-3]\d,\d{3}(?:\.\d{1,2})?)\b/);
-        if (!m) throw new Error('macromicro parse fail');
-        const num = parseFloat(m[1].replace(/,/g, ''));
-        if (isNaN(num) || num < 10000 || num > 40000) throw new Error('out of range');
-        return { value: num.toLocaleString('en-US'), sub: 'USD / 噸 (M平方)' };
-      })
-    ]);
+      ]);
+      result = parseMacroMicroNickel(raw);
+    } catch (e) {
+      console.warn('財經M平方 鎳價抓取失敗:', e);
+    }
+  }
 
+  if (result) {
     const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
     marketCache.nickel = { value: result.value, sub: result.sub, updatedAt: nowStr };
     marketCache.lastSync = nowStr;
     saveMarketCache();
-    setMarketItemStatus('nickel', '✅ 已更新', 'ok');
+    setMarketItemStatus('nickel', '✅ 最新日價', 'ok');
     renderMarketCards();
     return true;
-  } catch (err) {
-    console.warn('抓取國際鎳價失敗:', err);
-    setMarketItemStatus('nickel', marketCache.nickel.value ? '📦 上次快取' : '⚠️ 需AI補抓', 'cache');
-    return false;
   }
+
+  setMarketItemStatus('nickel', marketCache.nickel.value ? '📦 上次快取' : '⚠️ 需AI補抓', 'cache');
+  return false;
 }
 
 // 解析 3：台灣銀行 台幣美金匯率（附免代理直連備援 API，確保 100% 顯示）
@@ -3912,7 +3970,7 @@ async function fetchMissingViaGeminiSearch(keys, isManual = false) {
 
   const fieldSpecs = {
     sts: '"sts": {"sts304": {"value": "冷軋304亞洲價(美元/公噸)", "sub": "月份與漲跌"}, "sts316c": {"value": "冷軋316亞洲價(美元/公噸)", "sub": "月份與漲跌"}, "sts316h": {"value": "熱軋316中國價(美元/公噸)", "sub": "月份與漲跌"}, "sts430": {"value": "冷軋430亞洲價(美元/公噸)", "sub": "月份與漲跌"}}',
-    nickel: '"nickel": {"value": "LME國際鎳價最新數字(例如 15,649)", "sub": "USD / 噸"}',
+    nickel: '"nickel": {"value": "今日或最近一個交易日LME鎳價最新單日數字(非月均價，例如 14,918)", "sub": "USD/噸 · 數據日期與漲跌"}',
     usd: '"usd": {"value": "台灣銀行美金即期賣出匯率(例如 32.550)", "spotBuy": "即期買入", "spotSell": "即期賣出", "cashBuy": "現金買入", "cashSell": "現金賣出"}',
     twii: '"twii": {"value": "台灣加權股價指數最新點數(例如 23,120.50)", "change": "漲跌點數含正負號", "changePct": "漲跌幅例如 +0.52%"}'
   };
